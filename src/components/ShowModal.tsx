@@ -19,7 +19,10 @@ import {
   MapPin,
   Sparkles,
   ZoomIn,
-  ZoomOut
+  ZoomOut,
+  Share2,
+  Download,
+  Copy
 } from 'lucide-react';
 import { Show } from '../types';
 import { AVAILABLE_CITIES, AVAILABLE_GENRES, PRESET_VENUES } from '../data/constants';
@@ -29,6 +32,7 @@ import { normalizePriceInput } from '../utils/priceHelpers';
 import { detectTicketPortalFromUrl } from '../utils/ticketDetectors';
 import { formatProperCase } from '../utils/textFormatting';
 import { compressImage } from '../utils/imageCompressor';
+import { generateStoryImage, shareStory, downloadStory, canShareFiles, storyFileName } from '../utils/instagramStory';
 import { SpotifyIcon } from './SpotifyIcon';
 
 interface ShowModalProps {
@@ -106,6 +110,34 @@ export const ShowModal: React.FC<ShowModalProps> = ({
   const [showInPopup, setShowInPopup] = useState(false);
   const [error, setError] = useState('');
   const [showConfirmDelete, setShowConfirmDelete] = useState(false);
+
+  // Historia de Instagram: imagen vertical armada con los datos del formulario
+  const [storyBusy, setStoryBusy] = useState(false);
+  const [storyError, setStoryError] = useState('');
+  const [storyPreview, setStoryPreview] = useState<{ url: string; blob: Blob; usedPhoto: boolean } | null>(null);
+  const storyUrlRef = useRef<string | null>(null);
+  const [storyLinkCopied, setStoryLinkCopied] = useState(false);
+
+  const clearStoryPreview = () => {
+    if (storyUrlRef.current) {
+      URL.revokeObjectURL(storyUrlRef.current);
+      storyUrlRef.current = null;
+    }
+    setStoryPreview(null);
+  };
+
+  // Al abrir, cerrar o cambiar de show se descarta la vista previa anterior
+  useEffect(() => {
+    clearStoryPreview();
+    setStoryError('');
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [initialShow, isOpen]);
+
+  useEffect(() => {
+    return () => {
+      if (storyUrlRef.current) URL.revokeObjectURL(storyUrlRef.current);
+    };
+  }, []);
 
   // Synchronize when modal opens or initialShow changes
   useEffect(() => {
@@ -423,6 +455,67 @@ export const ShowModal: React.FC<ShowModalProps> = ({
     if (initialShow && onDeleteShow) {
       onDeleteShow(initialShow.id);
       onClose();
+    }
+  };
+
+  // ----- Historia de Instagram -----
+  const handleGenerateStory = async () => {
+    setStoryError('');
+    if (!band.trim()) {
+      setStoryError('Cargá primero el nombre de la banda o artista.');
+      return;
+    }
+    if (selectedDates.length === 0) {
+      setStoryError('Elegí al menos una fecha para armar la historia.');
+      return;
+    }
+    setStoryBusy(true);
+    try {
+      const result = await generateStoryImage({
+        band: formatProperCase(band.trim()),
+        tourName: tourName.trim(),
+        genre,
+        venue: formatProperCase(venue.trim()),
+        venueAddress: formatProperCase(venueAddress.trim()),
+        dates: selectedDates,
+        time: time.trim(),
+        image: image.trim(),
+        imageFocusX,
+        imageFocusY,
+        imageZoom,
+      });
+      clearStoryPreview();
+      const url = URL.createObjectURL(result.blob);
+      storyUrlRef.current = url;
+      setStoryPreview({ url, blob: result.blob, usedPhoto: result.usedPhoto });
+    } catch (err) {
+      console.error('No se pudo armar la historia de Instagram', err);
+      setStoryError('No se pudo armar la imagen. Probá de nuevo.');
+    } finally {
+      setStoryBusy(false);
+    }
+  };
+
+  const handleShareStory = async () => {
+    if (!storyPreview) return;
+    const fileName = storyFileName(band);
+    const outcome = await shareStory(storyPreview.blob, fileName);
+    if (outcome === 'error') downloadStory(storyPreview.blob, fileName);
+  };
+
+  const handleDownloadStory = () => {
+    if (!storyPreview) return;
+    downloadStory(storyPreview.blob, storyFileName(band));
+  };
+
+  // Copia el link de la web para pegarlo en el sticker de enlace de Instagram
+  const handleCopySiteLink = async () => {
+    try {
+      await navigator.clipboard.writeText('https://mdqshow.com.ar');
+      setStoryLinkCopied(true);
+      setTimeout(() => setStoryLinkCopied(false), 2500);
+    } catch {
+      setStoryError('No se pudo copiar el link. Escribilo a mano: mdqshow.com.ar');
     }
   };
 
@@ -1208,6 +1301,77 @@ export const ShowModal: React.FC<ShowModalProps> = ({
               )}
             </div>
           )}
+
+          {/* Historia de Instagram */}
+          <div className="pt-3 border-t border-slate-800/80 space-y-3">
+            <div className="flex items-start justify-between gap-3">
+              <div className="min-w-0">
+                <p className="text-sm font-bold text-white">Historia de Instagram</p>
+                <p className="text-[11px] text-slate-400 mt-0.5">
+                  Arma una imagen vertical con la foto, la fecha, el lugar y la web de este show. Después le agregás el sticker de enlace desde Instagram.
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={handleGenerateStory}
+                disabled={storyBusy}
+                className="shrink-0 px-3.5 py-2 rounded-xl bg-gradient-to-r from-fuchsia-600 to-rose-500 hover:from-fuchsia-500 hover:to-rose-400 disabled:opacity-60 text-white text-xs font-bold shadow-lg shadow-rose-900/30 transition-all flex items-center space-x-1.5 cursor-pointer"
+              >
+                <Share2 className="w-4 h-4" />
+                <span>{storyBusy ? 'Armando...' : storyPreview ? 'Armar de nuevo' : 'Armar historia'}</span>
+              </button>
+            </div>
+
+            {storyError && (
+              <p className="text-xs text-red-400 font-medium">{storyError}</p>
+            )}
+
+            {storyPreview && (
+              <div className="p-3 rounded-2xl bg-slate-950 border border-slate-800 space-y-3">
+                <img
+                  src={storyPreview.url}
+                  alt="Vista previa de la historia de Instagram"
+                  className="mx-auto max-h-80 w-auto rounded-xl border border-slate-700"
+                />
+                {!storyPreview.usedPhoto && (
+                  <p className="text-[11px] text-amber-300 text-center">
+                    La foto no se pudo usar (falta, o la web de origen no deja copiarla): la historia salió sin foto. Si querés que aparezca, subila desde la compu en el campo de la foto.
+                  </p>
+                )}
+                <div className="flex items-center justify-center gap-2 flex-wrap">
+                  {canShareFiles() && (
+                    <button
+                      type="button"
+                      onClick={handleShareStory}
+                      className="px-4 py-2 rounded-xl bg-rose-600 hover:bg-rose-500 text-white text-xs font-bold flex items-center space-x-1.5 cursor-pointer"
+                    >
+                      <Share2 className="w-4 h-4" />
+                      <span>Compartir</span>
+                    </button>
+                  )}
+                  <button
+                    type="button"
+                    onClick={handleDownloadStory}
+                    className="px-4 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-bold flex items-center space-x-1.5 cursor-pointer"
+                  >
+                    <Download className="w-4 h-4" />
+                    <span>Descargar imagen</span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={handleCopySiteLink}
+                    className="px-4 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-bold flex items-center space-x-1.5 cursor-pointer"
+                  >
+                    <Copy className="w-4 h-4" />
+                    <span>{storyLinkCopied ? '¡Link copiado!' : 'Copiar link de la web'}</span>
+                  </button>
+                </div>
+                <p className="text-[11px] text-slate-500 text-center">
+                  En Instagram: subí la imagen a tu historia, tocá el sticker de enlace y pegá el link.
+                </p>
+              </div>
+            )}
+          </div>
 
           {/* Submit Buttons */}
           <div className="pt-3 flex justify-end space-x-3 border-t border-slate-800/80">
