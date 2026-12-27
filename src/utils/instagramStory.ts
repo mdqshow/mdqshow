@@ -40,7 +40,7 @@ const FONT = '"Plus Jakarta Sans", "Inter", "Segoe UI", Helvetica, Arial, sans-s
 // El mismo faro del encabezado de la web (components/MdqBrandIcon.tsx), quieto
 const LOGO_SVG = `<svg xmlns="http://www.w3.org/2000/svg" width="520" height="520" viewBox="0 0 52 52" fill="none"><defs>  <linearGradient id="whiteBeaconBeam" x1="0%" y1="50%" x2="100%" y2="50%"> <stop offset="0%" stop-color="#ffffff" stop-opacity="0.95" /> <stop offset="35%" stop-color="#f8fafc" stop-opacity="0.65" /> <stop offset="70%" stop-color="#94a3b8" stop-opacity="0.2" /> <stop offset="100%" stop-color="#ffffff" stop-opacity="0" /> </linearGradient>   <radialGradient id="pureWhiteGlow" cx="50%" cy="50%" r="50%"> <stop offset="0%" stop-color="#ffffff" stop-opacity="1" /> <stop offset="40%" stop-color="#e2e8f0" stop-opacity="0.6" /> <stop offset="80%" stop-color="#38bdf8" stop-opacity="0.15" /> <stop offset="100%" stop-color="#0e1117" stop-opacity="0" /> </radialGradient> </defs>   <circle cx="26" cy="13" r="16" fill="url(#pureWhiteGlow)" opacity="0.75" />   <g> <polygon points="26,12  54,2  54,24  26,14" fill="url(#whiteBeaconBeam)" /> </g>    <path d="M12 47 Q 19 44 26 47 T 40 47" stroke="#0284c7" stroke-width="2.2" stroke-linecap="round" opacity="0.8" /> <path d="M15 50 Q 20 48 26 50 T 37 50" stroke="#38bdf8" stroke-width="1.8" stroke-linecap="round" opacity="0.6" />   <rect x="17" y="44" width="18" height="3.5" rx="1.5" fill="#334155" stroke="#1e293b" stroke-width="0.8" />   <path d="M23 16L19 44H33L29 16H23Z" fill="#e11d48" />   <path d="M22.2 22L21.4 27.5H30.6L29.8 22H22.2Z" fill="#ffffff" /> <path d="M20.6 33.5L19.8 39H32.2L31.4 33.5H20.6Z" fill="#ffffff" />   <rect x="21" y="15" width="10" height="2" rx="0.8" fill="#1e293b" stroke="#f43f5e" stroke-width="0.6" /> <rect x="22.5" y="9" width="7" height="6.5" rx="1.5" fill="#0f172a" stroke="#cbd5e1" stroke-width="1" /> <rect x="23.5" y="10" width="5" height="4.5" rx="0.8" fill="#f8fafc" opacity="0.9" />   <path d="M22 9 Q 26 3.5 30 9 Z" fill="#e11d48" /> <line x1="26" y1="3.5" x2="26" y2="1.5" stroke="#cbd5e1" stroke-width="1" /> <circle cx="26" cy="1.2" r="0.9" fill="#f8fafc" />   <g> <circle cx="26" cy="12.2" r="3.2" fill="#ffffff" /> <line x1="22" y1="12.2" x2="30" y2="12.2" stroke="#ffffff" stroke-width="1.2" stroke-linecap="round" /> <line x1="26" y1="8.2" x2="26" y2="16.2" stroke="#ffffff" stroke-width="1.2" stroke-linecap="round" /> </g> </svg>`;
 const LOGO_URL = `data:image/svg+xml;charset=utf-8,${encodeURIComponent(LOGO_SVG)}`;
-const SITE_TEXT = 'MdqShow';
+const SITE_TEXT = 'Mdqshow';
 
 const DAYS = ['DOM', 'LUN', 'MAR', 'MIÉ', 'JUE', 'VIE', 'SÁB'];
 const MONTHS = ['ENE', 'FEB', 'MAR', 'ABR', 'MAY', 'JUN', 'JUL', 'AGO', 'SEP', 'OCT', 'NOV', 'DIC'];
@@ -293,9 +293,9 @@ export async function generateStoryImage(show: StoryShowData): Promise<StoryResu
   const fixedH =
     (showGenre ? PILL_H + PILL_GAP : 0) + tourH + GAP_1 + PANEL_H + (venueFit ? GAP_2 + venueH : 0) + GAP_3 + 56 + FOOTER_H;
   const bandBudget = SAFE_BOTTOM - MIN_TOP - fixedH;
-  let band = fitText(ctx, bandText, 800, 72, 72, CONTENT_W, 3);
+  let band = fitText(ctx, bandText, 800, 60, 60, CONTENT_W, 3);
   let bandLH = Math.round(band.size * 0.98);
-  for (let size = 120; size >= 72; size -= 4) {
+  for (let size = 88; size >= 60; size -= 4) {
     setFont(ctx, 800, size);
     const lines = wrapText(ctx, bandText, CONTENT_W);
     const widest = Math.max(...lines.map((l) => ctx.measureText(l).width));
@@ -358,13 +358,13 @@ export async function generateStoryImage(show: StoryShowData): Promise<StoryResu
     const label = genre.toUpperCase();
     const pillW = ctx.measureText(label).width + 56;
     ctx.fillStyle = 'rgba(255,255,255,0.14)';
-    roundRectPath(ctx, MARGIN, y, pillW, PILL_H, PILL_H / 2);
+    roundRectPath(ctx, (W - pillW) / 2, y, pillW, PILL_H, PILL_H / 2);
     ctx.fill();
     ctx.strokeStyle = 'rgba(255,255,255,0.28)';
     ctx.lineWidth = 2;
     ctx.stroke();
     ctx.fillStyle = '#ffffff';
-    ctx.fillText(label, MARGIN + 28, y + 42);
+    ctx.fillText(label, (W - pillW) / 2 + 28, y + 42);
     setSpacing(ctx, 0);
     y += PILL_H + PILL_GAP;
   }
@@ -377,7 +377,8 @@ export async function generateStoryImage(show: StoryShowData): Promise<StoryResu
   ctx.fillStyle = '#ffffff';
   setFont(ctx, 800, band.size);
   band.lines.forEach((line, i) => {
-    ctx.fillText(line, MARGIN, y + Math.round(band.size * 0.8) + i * bandLH);
+    ctx.textAlign = 'center';
+    ctx.fillText(line, W / 2, y + Math.round(band.size * 0.8) + i * bandLH);
   });
   ctx.restore();
   y += bandH;
@@ -387,10 +388,13 @@ export async function generateStoryImage(show: StoryShowData): Promise<StoryResu
     ctx.fillStyle = '#fbbf24';
     setFont(ctx, 600, tour.size);
     tour.lines.forEach((line, i) => {
-      ctx.fillText(line, MARGIN, y + Math.round(tour.size * 0.85) + i * tourLH);
+      ctx.textAlign = 'center';
+      ctx.fillText(line, W / 2, y + Math.round(tour.size * 0.85) + i * tourLH);
     });
     y += tour.lines.length * tourLH;
   }
+
+  ctx.textAlign = 'left';
 
   y += GAP_1;
 
@@ -410,43 +414,44 @@ export async function generateStoryImage(show: StoryShowData): Promise<StoryResu
   const panelBaseline = y + PANEL_H / 2 + Math.round(dateFit.size * 0.36);
   ctx.fillStyle = '#ffffff';
   setFont(ctx, 800, dateFit.size);
-  ctx.fillText(dateFit.lines[0], MARGIN + PANEL_PAD, panelBaseline);
+  const dateW = ctx.measureText(dateFit.lines[0]).width;
+  const dateX = (W - dateW - (timeLabel ? 48 + timeW : 0)) / 2;
+  ctx.fillText(dateFit.lines[0], dateX, panelBaseline);
   if (timeLabel) {
     setFont(ctx, 700, 56);
-    ctx.textAlign = 'right';
-    ctx.fillText(timeLabel, MARGIN + CONTENT_W - PANEL_PAD, panelBaseline);
-    ctx.textAlign = 'left';
+    ctx.fillText(timeLabel, dateX + dateW + 48, panelBaseline);
   }
   y += PANEL_H;
 
   // Lugar
   if (venueFit) {
     y += GAP_2;
-    ctx.fillStyle = ROSE;
-    roundRectPath(ctx, MARGIN, y + 4, 8, venueH - 8, 4);
-    ctx.fill();
+    ctx.textAlign = 'center';
     ctx.fillStyle = '#ffffff';
     setFont(ctx, 800, venueFit.size);
     venueFit.lines.forEach((line, i) => {
-      ctx.fillText(line, MARGIN + 32, y + Math.round(venueFit.size * 0.85) + i * venueLH);
+      ctx.fillText(line, W / 2, y + Math.round(venueFit.size * 0.85) + i * venueLH);
     });
     if (address) {
       ctx.fillStyle = '#94a3b8';
       setFont(ctx, 500, 36);
-      ctx.fillText(ellipsize(ctx, address, CONTENT_W - 32), MARGIN + 32, y + venueFit.lines.length * venueLH + 34);
+      ctx.fillText(ellipsize(ctx, address, CONTENT_W), W / 2, y + venueFit.lines.length * venueLH + 34);
     }
+    ctx.textAlign = 'left';
     y += venueH;
   }
 
   // Pie: faro + web
   y += GAP_3 + 56;
   const footerY = y;
+  setFont(ctx, 800, 64);
+  const logoX = MARGIN; // el pie va a la izquierda
   if (logo) {
     // Mismo recuadro que en la web: fondo oscuro, degradado rosado y borde
     ctx.fillStyle = '#020617';
-    roundRectPath(ctx, MARGIN, footerY, LOGO_D, LOGO_D, 40);
+    roundRectPath(ctx, logoX, footerY, LOGO_D, LOGO_D, 40);
     ctx.fill();
-    const tint = ctx.createLinearGradient(MARGIN, footerY + LOGO_D, MARGIN + LOGO_D, footerY);
+    const tint = ctx.createLinearGradient(logoX, footerY + LOGO_D, logoX + LOGO_D, footerY);
     tint.addColorStop(0, 'rgba(225,29,72,0.25)');
     tint.addColorStop(0.5, 'rgba(244,63,94,0.10)');
     tint.addColorStop(1, 'rgba(245,158,11,0.20)');
@@ -454,13 +459,13 @@ export async function generateStoryImage(show: StoryShowData): Promise<StoryResu
     ctx.fill();
     ctx.save();
     ctx.clip();
-    ctx.drawImage(logo, MARGIN + 10, footerY + 10, LOGO_D - 20, LOGO_D - 20);
+    ctx.drawImage(logo, logoX + 10, footerY + 10, LOGO_D - 20, LOGO_D - 20);
     ctx.restore();
     ctx.strokeStyle = 'rgba(244,63,94,0.55)';
     ctx.lineWidth = 3;
     ctx.stroke();
   }
-  const textX = MARGIN + (logo ? LOGO_D + 32 : 0);
+  const textX = logoX + (logo ? LOGO_D + 32 : 0);
   ctx.fillStyle = '#ffffff';
   setFont(ctx, 800, 64);
   ctx.fillText(SITE_TEXT, textX, footerY + LOGO_D / 2 + 23);
